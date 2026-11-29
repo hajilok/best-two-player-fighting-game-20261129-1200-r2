@@ -1,0 +1,68 @@
+[![make.fun · best-two-player-fighting-game-20261129-1200](https://make.fun/badge/best-two-player-fighting-game-20261129-1200.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?ref=41fw6r6c)
+[![rank](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/hajilok/best-two-player-fighting-game-20261129-1200-r2/rank.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200/leaderboard?ref=41fw6r6c)
+[![reward](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/hajilok/best-two-player-fighting-game-20261129-1200-r2/reward.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?ref=41fw6r6c)
+
+# Rooftop Rumble — Ember Fist vs Tide Blade
+
+A two-player fighting game on one keyboard, fought on a neon rooftop at dusk.
+Kara, the Ember Fist, trades fire against Rin, the Tide Blade, in best-of-three
+60-second rounds — first to two rounds takes the match.
+
+## How it plays
+
+- **Moves with distinct reach and recovery:** a fast short jab, a slow long
+  roundhouse, a launching uppercut, and a meter-burning fireball / tide surge
+  projectile. Every move has its own startup, active and recovery frames.
+- **Reads matter:** block to eat only chip damage, dash through with a double-tap,
+  and punish a whiffed heavy with a counter hit (25% bonus damage, called out
+  on screen).
+- **Feel:** hitstop freezes the action on every landed blow, hits burst into
+  sparks, the screen shakes, and a K.O. ends the round with the winner posing.
+- **HUD:** two health bars with round pips, a 60-second timer, and a meter bar
+  each — a special costs 50 meter, earned by landing and taking hits.
+
+## Controls
+
+| | Player 1 — Kara | Player 2 — Rin |
+| --- | --- | --- |
+| Move | A / D | ← / → |
+| Jump | W | ↑ |
+| Block | S | ↓ |
+| Jab | F | , |
+| Heavy | G | . |
+| Uppercut | H | / |
+| Special (50 meter) | J | ' |
+| Dash | double-tap A / D | double-tap ← / → |
+
+Space / Enter / click starts and rematches; P or Escape pauses.
+
+## Run it
+
+```sh
+node serve.ts   # then open http://localhost:8080
+```
+
+Plain static files under `game/` — no build step, no network request, no
+library. `main.ts` (Node 22, standard library only) copies `game/` and
+`screenshots/` to `/output` and writes `/output/dossier.json`:
+
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+Screenshots are real renders of the game's own code, staged deterministically
+with `?shot=fight|clash|special|ko&seed=1` (see `shots.json` and
+`game/src/shots.js`).
+
+## Layout
+
+- `game/src/config.js` — tuning, palette, fighters, moves
+- `game/src/fighter.js` — fighter state machine (walk, jump, dash, block, strikes)
+- `game/src/world.js` — match rules: rounds, timer, hit resolution, hitstop
+- `game/src/projectiles.js` — special-move waves
+- `game/src/input.js` — two-player keyboard + mouse
+- `game/src/render.js` — rooftop stage, vector fighters, HUD, sparks, banners
+- `game/src/audio.js` — synthesized WebAudio hits, blocks and bells
+- `game/src/shots.js` — deterministic screenshot scenes
+- `game/src/main.js` — boot and the fixed-step loop
+- `main.ts` — the make.fun hand-in program
