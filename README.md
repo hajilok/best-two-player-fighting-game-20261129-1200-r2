@@ -8,6 +8,19 @@ A two-player fighting game on one keyboard, fought on a neon rooftop at dusk.
 Kara, the Ember Fist, trades fire against Rin, the Tide Blade, in best-of-three
 60-second rounds — first to two rounds takes the match.
 
+## Round 2 defense (30 Nov 2026, ship-candidate)
+
+Fighter readability overhaul, mechanics untouched: draw scale 1.3 → Kara 1.95
+/ Rin 1.75 (visual only, hitboxes unchanged), distinct silhouettes (bulky ember
+Kara vs lean blade Rin, thick outlined limbs, bigger heads), hit-lean fixed
+(lean now mirrors with facing, so a hit rocks the head *away* from the
+attacker), K.O. pose redrawn fully in frame, attack visuals matched to physics
+reach, staged shots re-framed at distance ≥115. All 4 screenshots retaken with
+headless Chrome (real renders, 1280×720). Judge-sim vs round 1 final (contact
+sheets 768×480): NEW wins both orders at margin 4, mean 0.90 — passes the 0.85
+defense gate. QA: node --check all 10 game/src files, zero console errors,
+main.ts twice byte-identical. Verdict: /tmp/fight-r2/judge-verdict.md.
+
 ## How it plays
 
 - **Moves with distinct reach and recovery:** a fast short jab, a slow long

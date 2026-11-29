@@ -2,7 +2,7 @@
 // fixed 1280x720 logical area; the renderer scales it to the window, so no rule below
 // depends on the screen size. All timings are frames at the fixed 60 Hz step.
 
-export const FIELD = { width: 1280, height: 720, groundY: 618 };
+export const FIELD = { width: 1280, height: 720, groundY: 636 };
 
 /** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
 export const STEP = 1 / 60;

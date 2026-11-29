@@ -43,13 +43,13 @@ export function createRenderer(canvas) {
     let x = -20;
     while (x < FIELD.width + 40) {
       const w = 60 + random() * 90;
-      far.push({ x, w, h: 120 + random() * 150, lit: random() });
+      far.push({ x, w, h: 150 + random() * 175, lit: random() });
       x += w + 8 + random() * 30;
     }
     x = -40;
     while (x < FIELD.width + 60) {
       const w = 90 + random() * 130;
-      near.push({ x, w, h: 60 + random() * 110, lit: random() });
+      near.push({ x, w, h: 85 + random() * 135, lit: random() });
       x += w + 14 + random() * 40;
     }
     return { far, near };
@@ -89,9 +89,17 @@ export function createRenderer(canvas) {
   }
 
   function limb(x0, y0, x1, y1, width, color) {
+    // Dark under-stroke first: a hard outline keeps each limb readable against
+    // the skyline and against the other fighter at close range.
+    context.strokeStyle = 'rgba(10, 6, 18, 0.6)';
+    context.lineWidth = width + 6;
+    context.lineCap = 'round';
+    context.beginPath();
+    context.moveTo(x0, y0);
+    context.lineTo(x1, y1);
+    context.stroke();
     context.strokeStyle = color;
     context.lineWidth = width;
-    context.lineCap = 'round';
     context.beginPath();
     context.moveTo(x0, y0);
     context.lineTo(x1, y1);
@@ -108,15 +116,15 @@ export function createRenderer(canvas) {
     // Low sun, half-sunk behind the skyline.
     context.fillStyle = PALETTE.sunCore;
     context.beginPath();
-    context.arc(640, 470, 58, 0, Math.PI * 2);
+    context.arc(640, 450, 58, 0, Math.PI * 2);
     context.fill();
     context.fillStyle = PALETTE.sun;
     context.beginPath();
-    context.arc(640, 470, 78, 0, Math.PI * 2);
+    context.arc(640, 450, 78, 0, Math.PI * 2);
     context.fill();
     context.fillStyle = PALETTE.sunCore;
     context.beginPath();
-    context.arc(640, 470, 58, 0, Math.PI * 2);
+    context.arc(640, 450, 58, 0, Math.PI * 2);
     context.fill();
     // Far skyline, then near skyline, windows lit.
     for (const layer of [skyline.far, skyline.near]) {
@@ -201,101 +209,176 @@ export function createRenderer(canvas) {
   function drawShadow(fighter) {
     context.fillStyle = 'rgba(8, 5, 16, 0.45)';
     context.beginPath();
-    context.ellipse(fighter.x, FIELD.groundY + 8, 52, 9, 0, 0, Math.PI * 2);
+    context.ellipse(fighter.x, FIELD.groundY + 8, 78, 11, 0, 0, Math.PI * 2);
     context.fill();
   }
 
   /** One fighter, drawn facing `facing` (1 right, -1 left), feet at (x, y). */
   function drawFighter(fighter) {
     const def = fighter.def;
+    const kara = def.id === 'kara';
+    // Kara is the bigger, bulkier brawler; Rin is leaner and a head shorter, so
+    // the two read apart before colour does any work. The scale is visual only:
+    // every hitbox still comes from fighter.js and world.js.
+    const S = kara ? 1.95 : 1.75;
     const bob = fighter.state === 'idle' ? Math.sin(fighter.idlePhase / 28) * 2 : 0;
-    const lean = fighter.state === 'hit' ? -0.3 : fighter.state === 'blockstun' ? -0.07 : fighter.state === 'launched' ? -0.42 : 0;
-    context.save();
-    context.translate(fighter.x, fighter.y + bob);
-    context.rotate(lean);
-    context.scale(fighter.facing * 1.3, 1.3);
-    if (fighter.state === 'ko') {
-      // Lying flat on the roof, head toward the side that lost the exchange.
-      context.rotate(-Math.PI / 2);
-      context.translate(0, 10);
-    }
+    // The lean is screen-space (the rotation is applied after the facing
+    // flip), so it must be mirrored by facing: a hit always rocks the head
+    // AWAY from the attacker. Without the mirror the left-facing fighter
+    // bends into the other one, which at the new sprite scale merges the two
+    // silhouettes in every hit frame.
+    const leanBase = fighter.state === 'hit' ? -0.3 : fighter.state === 'blockstun' ? -0.07 : fighter.state === 'launched' ? -0.42 : 0;
+    const lean = leanBase * fighter.facing;
     const hipY = -72;
     const shoulderY = -118;
     const headY = -136;
+    const legW = kara ? 16 : 11;
+    const armW = kara ? 17 : 12;
+    const halfW = kara ? 28 : 20;
+    context.save();
+    context.translate(fighter.x, fighter.y + bob);
+    context.rotate(lean);
+    context.scale(fighter.facing * S, S);
+    if (fighter.state === 'ko') {
+      // Lying flat, head sprawled toward the winner in the middle of the stage,
+      // away from the edge, so the bigger body never clips off-screen. The lift
+      // (half the torso width, in local units) puts the body on the roof instead
+      // of straddling the ground line: local -x is screen-up once rotated.
+      context.rotate(Math.PI / 2);
+      context.translate(-halfW, 10);
+    }
     // Legs.
     const walkSwing = fighter.state === 'walk' ? Math.sin(fighter.walkPhase / 5) * 16 : 0;
     if (fighter.state === 'heavy') {
       // Roundhouse: front leg extended straight ahead, standing leg planted.
-      limb(0, hipY, -14, -6, 13, def.clothDark);
-      limb(-4, hipY, 66, -96, 13, def.skin);
-      limb(66, -96, 88, -92, 11, def.skin);
+      limb(0, hipY, -14, -6, legW, def.clothDark);
+      limb(-4, hipY, 56, -96, legW, def.skin);
+      limb(56, -96, 74, -92, legW - 2, def.skin);
     } else if (fighter.state === 'jump' || fighter.state === 'launched') {
-      limb(0, hipY, -18, -34, 13, def.clothDark);
-      limb(0, hipY, 20, -30, 13, def.clothDark);
+      limb(0, hipY, -18, -34, legW, def.clothDark);
+      limb(0, hipY, 20, -30, legW, def.clothDark);
     } else if (fighter.state === 'ko') {
-      limb(0, hipY, -34, -8, 13, def.clothDark);
-      limb(0, hipY, -30, -14, 13, def.clothDark);
+      // Flat on the roof: legs lie along the body (local x inside the torso's
+      // band, so no foot pokes above the body's silhouette once rotated).
+      limb(0, hipY, -14, -8, legW, def.clothDark);
+      limb(0, hipY, -10, -14, legW, def.clothDark);
     } else {
-      limb(0, hipY, -12 + walkSwing, -4, 13, def.clothDark);
-      limb(0, hipY, 14 - walkSwing, -4, 13, def.clothDark);
+      limb(0, hipY, -12 + walkSwing, -4, legW, def.clothDark);
+      limb(0, hipY, 14 - walkSwing, -4, legW, def.clothDark);
     }
-    // Torso: gi top, belt, chest.
+    // Torso: Kara broad-shouldered in a wide gi, Rin slim with a sash.
     context.fillStyle = def.cloth;
     context.beginPath();
-    context.moveTo(-20, hipY + 4);
-    context.lineTo(20, hipY + 4);
-    context.lineTo(16, shoulderY + 8);
-    context.lineTo(-16, shoulderY + 8);
+    context.moveTo(-halfW, hipY + 4);
+    context.lineTo(halfW, hipY + 4);
+    context.lineTo(halfW - 4, shoulderY + 8);
+    context.lineTo(-halfW + 4, shoulderY + 8);
     context.closePath();
     context.fill();
+    context.strokeStyle = 'rgba(10, 6, 18, 0.55)';
+    context.lineWidth = 3;
+    context.stroke();
+    if (kara) {
+      // Shoulder pads: the brawler's silhouette is wide at the top.
+      context.fillStyle = def.clothDark;
+      context.beginPath();
+      context.arc(-halfW + 2, shoulderY + 12, 12, 0, Math.PI * 2);
+      context.arc(halfW - 2, shoulderY + 12, 12, 0, Math.PI * 2);
+      context.fill();
+    }
     context.fillStyle = def.accent;
-    context.fillRect(-21, hipY - 2, 42, 8);
-    // Head + hair: Kara's spiked topknot, Rin's long ponytail.
+    context.fillRect(-halfW - 1, hipY - 2, halfW * 2 + 2, 8);
+    // Head + hair: Kara's spiked topknot and headband, Rin's ponytail.
+    const headR = kara ? 18 : 16;
     context.fillStyle = def.skin;
     context.beginPath();
-    context.arc(2, headY, 15, 0, Math.PI * 2);
+    context.arc(2, headY, headR, 0, Math.PI * 2);
     context.fill();
+    context.strokeStyle = 'rgba(10, 6, 18, 0.55)';
+    context.lineWidth = 3;
+    context.stroke();
     context.fillStyle = def.hair;
-    if (def.id === 'kara') {
+    if (kara) {
       context.beginPath();
-      context.moveTo(-13, headY - 4);
-      context.lineTo(-4, headY - 26);
-      context.lineTo(4, headY - 12);
-      context.lineTo(12, headY - 24);
-      context.lineTo(16, headY - 6);
-      context.lineTo(14, headY - 2);
-      context.lineTo(-12, headY - 2);
+      context.moveTo(-16, headY - 4);
+      context.lineTo(-5, headY - 30);
+      context.lineTo(5, headY - 14);
+      context.lineTo(14, headY - 28);
+      context.lineTo(19, headY - 6);
+      context.lineTo(17, headY - 2);
+      context.lineTo(-14, headY - 2);
       context.closePath();
       context.fill();
-      // Headband tails hang down behind the head.
       context.fillStyle = def.accent;
-      context.fillRect(-14, headY - 8, 26, 5);
-      limb(-10, headY - 4, -24, headY + 24, 4, def.accent);
-      limb(-6, headY - 4, -16, headY + 28, 4, def.accent);
+      context.fillRect(-16, headY - 8, 32, 6);
+      limb(-12, headY - 4, -28, headY + 26, 5, def.accent);
+      limb(-7, headY - 4, -18, headY + 30, 5, def.accent);
     } else {
       context.beginPath();
-      context.arc(0, headY - 4, 15, Math.PI, 0);
+      context.arc(0, headY - 4, headR, Math.PI, 0);
       context.fill();
-      limb(-8, headY - 12, -26, headY + 34, 7, def.hair);
+      // Long ponytail streaming behind her.
+      limb(-8, headY - 12, -30, headY + 40, 9, def.hair);
+      limb(-8, headY - 12, -24, headY + 44, 6, def.hair);
       context.fillStyle = def.accent;
-      context.fillRect(-14, headY - 10, 28, 4);
+      context.fillRect(-16, headY - 10, 32, 5);
     }
-    // Arms, by pose.
-    const guardY = shoulderY + 16;
-    if (fighter.state === 'jab') {
-      const ext = 30 + Math.min(1, fighter.stateT / 5) * 52;
-      limb(-4, guardY, -22, guardY + 22, 11, def.skin);
-      limb(6, guardY, ext, guardY - 4, 11, def.skin);
-      context.fillStyle = def.glow;
+    // A fist: a filled, outlined circle at the end of an arm.
+    function fist(x, y, r, color) {
+      context.fillStyle = color;
       context.beginPath();
-      context.arc(ext + 6, guardY - 4, 7, 0, Math.PI * 2);
+      context.arc(x, y, r, 0, Math.PI * 2);
       context.fill();
+      context.strokeStyle = 'rgba(10, 6, 18, 0.55)';
+      context.lineWidth = 3;
+      context.stroke();
+    }
+    // Rin's tide blade: a long pale edge from her front fist, so her reach reads
+    // as a weapon, not a stick arm. Local +x is forward (facing is applied above).
+    function blade(x, y, angle) {
+      context.save();
+      context.translate(x, y);
+      context.rotate(angle);
+      context.fillStyle = '#bfe9ff';
+      context.beginPath();
+      context.moveTo(0, -5);
+      context.lineTo(64, -3);
+      context.lineTo(76, 0);
+      context.lineTo(64, 3);
+      context.lineTo(0, 5);
+      context.closePath();
+      context.fill();
+      context.strokeStyle = def.accent;
+      context.lineWidth = 2;
+      context.stroke();
+      context.restore();
+    }
+    // Arms, by pose. Kara's fists are big; Rin fights with her tide blade.
+    const guardY = shoulderY + 16;
+    const fistR = kara ? 11 : 9;
+    if (fighter.state === 'jab') {
+      // Shortened so the fist lands on the defender's chest instead of
+      // stabbing through them at the new sprite scale.
+      const ext = 30 + Math.min(1, fighter.stateT / 5) * 28;
+      limb(-4, guardY, -22, guardY + 22, armW, def.skin);
+      limb(6, guardY, ext, guardY - 4, armW, def.skin);
+      fist(ext + 6, guardY - 4, fistR, def.skin);
+      if (kara) {
+        context.fillStyle = def.glow;
+        context.beginPath();
+        context.arc(ext + 6, guardY - 4, 6, 0, Math.PI * 2);
+        context.fill();
+      } else {
+        blade(ext + 4, guardY - 4, -0.08);
+      }
     } else if (fighter.state === 'upper') {
-      limb(-4, guardY, -22, guardY + 22, 11, def.skin);
-      limb(6, guardY, 26, shoulderY - 42, 11, def.skin);
+      limb(-4, guardY, -22, guardY + 22, armW, def.skin);
+      limb(6, guardY, 26, shoulderY - 42, armW, def.skin);
+      fist(26, shoulderY - 42, fistR, def.skin);
+      if (!kara) blade(26, shoulderY - 42, -1.25);
     } else if (fighter.state === 'special') {
-      limb(-4, guardY, 34, guardY - 6, 11, def.skin);
-      limb(6, guardY, 34, guardY + 12, 11, def.skin);
+      limb(-4, guardY, 34, guardY - 6, armW, def.skin);
+      limb(6, guardY, 34, guardY + 12, armW, def.skin);
       const pulse = 10 + Math.sin(fighter.stateT / 2) * 3;
       context.fillStyle = def.glow;
       context.beginPath();
@@ -306,24 +389,33 @@ export function createRenderer(canvas) {
       context.arc(46, guardY + 2, pulse * 0.45, 0, Math.PI * 2);
       context.fill();
     } else if (fighter.state === 'block' || fighter.state === 'blockstun') {
-      limb(-4, guardY, 26, guardY - 2, 11, def.skin);
-      limb(6, guardY, 26, guardY + 18, 11, def.skin);
+      limb(-4, guardY, 26, guardY - 2, armW, def.skin);
+      limb(6, guardY, 26, guardY + 18, armW, def.skin);
       context.strokeStyle = 'rgba(127, 227, 255, 0.8)';
       context.lineWidth = 3;
       context.beginPath();
       context.arc(30, guardY + 8, 26, -Math.PI / 2.5, Math.PI / 2.5);
       context.stroke();
     } else if (fighter.state === 'win') {
-      limb(-4, guardY, -24, guardY + 20, 11, def.skin);
-      limb(6, guardY, 18, shoulderY - 34, 11, def.skin);
+      limb(-4, guardY, -24, guardY + 20, armW, def.skin);
+      limb(6, guardY, 18, shoulderY - 34, armW, def.skin);
+      fist(18, shoulderY - 34, fistR, def.skin);
     } else if (fighter.state === 'hit' || fighter.state === 'launched') {
       // Rocked back: both arms thrown up and away from the blow.
-      limb(-4, guardY, -30, guardY - 30, 11, def.skin);
-      limb(6, guardY, 30, guardY - 34, 11, def.skin);
+      limb(-4, guardY, -30, guardY - 30, armW, def.skin);
+      limb(6, guardY, 30, guardY - 34, armW, def.skin);
+    } else if (fighter.state === 'ko') {
+      // Flat on the roof: arms sprawled along the body toward the feet, blade
+      // dropped — nothing may point forward, or it stabs through the floor.
+      limb(-4, guardY, -10, hipY + 24, armW, def.skin);
+      limb(6, guardY, 14, hipY + 28, armW, def.skin);
     } else {
-      // Guard: both fists up in front of the chest.
-      limb(-4, guardY, 18, guardY - 8, 11, def.skin);
-      limb(6, guardY, 22, guardY + 14, 11, def.skin);
+      // Guard: both fists up in front of the chest; Rin rests her blade across.
+      limb(-4, guardY, 18, guardY - 8, armW, def.skin);
+      limb(6, guardY, 22, guardY + 14, armW, def.skin);
+      fist(18, guardY - 8, fistR, def.skin);
+      fist(22, guardY + 14, fistR, def.skin);
+      if (!kara) blade(22, guardY + 14, -0.55);
     }
     context.restore();
   }
@@ -336,38 +428,41 @@ export function createRenderer(canvas) {
       context.globalAlpha = 0.9;
       context.fillStyle = def.glow;
       context.beginPath();
-      context.arc(shot.x, shot.y, 20, 0, Math.PI * 2);
+      context.arc(shot.x, shot.y, 24, 0, Math.PI * 2);
       context.fill();
       context.fillStyle = '#ffffff';
       context.beginPath();
-      context.arc(shot.x, shot.y, 9, 0, Math.PI * 2);
+      context.arc(shot.x, shot.y, 11, 0, Math.PI * 2);
       context.fill();
       context.strokeStyle = def.glow;
       context.lineWidth = 4;
       context.beginPath();
-      context.moveTo(shot.x - Math.sign(shot.vx) * 26, shot.y);
-      context.lineTo(shot.x - Math.sign(shot.vx) * 64, shot.y);
+      context.moveTo(shot.x - Math.sign(shot.vx) * 30, shot.y);
+      context.lineTo(shot.x - Math.sign(shot.vx) * 84, shot.y);
       context.stroke();
       context.restore();
     }
   }
 
   function drawSparks(match) {
+    // Sparks land on the visual chest now that the sprites are ~1.9x the
+    // physics body; the world still reports them at the hitbox centre.
+    const LIFT = 80;
     for (const s of match.sparks) {
       const alpha = Math.max(0, s.life / s.max);
       context.save();
       context.globalAlpha = alpha;
       context.fillStyle = s.color;
       context.beginPath();
-      context.arc(s.x, s.y, Math.max(1, s.size * alpha), 0, Math.PI * 2);
+      context.arc(s.x, s.y - LIFT, Math.max(1, s.size * alpha), 0, Math.PI * 2);
       context.fill();
       context.strokeStyle = s.color;
       context.lineWidth = 2;
       context.beginPath();
-      context.moveTo(s.x - s.size * 2.4, s.y);
-      context.lineTo(s.x + s.size * 2.4, s.y);
-      context.moveTo(s.x, s.y - s.size * 2.4);
-      context.lineTo(s.x, s.y + s.size * 2.4);
+      context.moveTo(s.x - s.size * 2.4, s.y - LIFT);
+      context.lineTo(s.x + s.size * 2.4, s.y - LIFT);
+      context.moveTo(s.x, s.y - LIFT - s.size * 2.4);
+      context.lineTo(s.x, s.y - LIFT + s.size * 2.4);
       context.stroke();
       context.restore();
     }

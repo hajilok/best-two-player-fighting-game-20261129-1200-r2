@@ -50,14 +50,18 @@ function skipIntro(match) {
   drive(match, () => [blank(), blank()], (m) => m.state.phase === PHASE_FIGHT, 200);
 }
 
-/** Fight scene: both close in and trade blows; freeze the frame a heavy lands. */
+/** Fight scene: both close to heavy range (~130) and trade roundhouses; freeze the frame a heavy lands. */
 function stageFight(match) {
   skipIntro(match);
   const script = (frame) => {
     const [a, b] = match.fighters;
-    const p1 = approach(a, b, 95);
-    const p2 = approach(b, a, 95);
-    if (Math.abs(a.x - b.x) <= 130) {
+    // Fight at heavy range, not in a clinch: both stop at ~130, so the frozen
+    // frame has a full body-width of air between the two fighters and each
+    // reads on its own. (The old 95 range put every hit at 58-95, where the
+    // bigger sprites overlap into one blob.)
+    const p1 = approach(a, b, 130);
+    const p2 = approach(b, a, 130);
+    if (Math.abs(a.x - b.x) <= 135) {
       strike(p1, frame, 47, 0, 'jab');
       strike(p1, frame, 47, 23, 'heavy');
       strike(p2, frame, 53, 9, 'jab');
@@ -66,18 +70,20 @@ function stageFight(match) {
     }
     return [p1, p2];
   };
-  drive(match, script, (m, events) => (events & 1) !== 0 && m.state.phase === PHASE_FIGHT && (m.fighters[0].hp + m.fighters[1].hp) <= 140, 60 * 30);
+  // A heavy lands at the range the fighters stand at (~130); a floor of 115
+  // keeps the frame separated while still firing on the first exchanges.
+  drive(match, script, (m, events) => (events & 1) !== 0 && m.state.phase === PHASE_FIGHT && (m.fighters[0].hp + m.fighters[1].hp) <= 140 && Math.abs(m.fighters[0].x - m.fighters[1].x) >= 115, 60 * 30);
   return { screen: SCREEN_PLAY, best: 0 };
 }
 
-/** Clash scene: both heavies at once at close range; freeze on the double hit. */
+/** Clash scene: both heavies at once at heavy range; freeze on the double hit. */
 function stageClash(match) {
   skipIntro(match);
   const script = (frame) => {
     const [a, b] = match.fighters;
-    const p1 = approach(a, b, 90);
-    const p2 = approach(b, a, 90);
-    if (Math.abs(a.x - b.x) <= 120) {
+    const p1 = approach(a, b, 130);
+    const p2 = approach(b, a, 130);
+    if (Math.abs(a.x - b.x) <= 135) {
       strike(p1, frame, 40, 0, 'heavy');
       strike(p2, frame, 40, 2, 'heavy');
       strike(p1, frame, 40, 20, 'jab');
@@ -85,7 +91,9 @@ function stageClash(match) {
     }
     return [p1, p2];
   };
-  drive(match, script, (m, events) => (events & 1) !== 0 && m.fighters[0].hp < 100 && m.fighters[1].hp < 100 && (m.fighters[0].hp + m.fighters[1].hp) <= 176, 60 * 30);
+  // Same floor as the fight shot: the roundhouses meet at ~130, limbs extended
+  // toward each other with the spark between them.
+  drive(match, script, (m, events) => (events & 1) !== 0 && m.fighters[0].hp < 100 && m.fighters[1].hp < 100 && (m.fighters[0].hp + m.fighters[1].hp) <= 176 && Math.abs(m.fighters[0].x - m.fighters[1].x) >= 115, 60 * 30);
   return { screen: SCREEN_PLAY, best: 0 };
 }
 
