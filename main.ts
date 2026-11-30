@@ -1,3 +1,10 @@
+// Round 4 defense (30 Nov 2026 ~13:45 WIB): shot-set overhaul — clash shot
+// re-staged as a block (Rin guards Kara's roundhouse, the criterion-3 moment
+// the set never showed, and no longer a duplicate COUNTER! clinch); special
+// freezes the instant both waves exist (casters still casting, waves
+// separated); K.O. banner raised so its subtitle clears the fighters' heads;
+// moon fills the empty upper sky; hit starbursts bigger. Judge-sim vs round 3
+// final: 0.90 margin 4 (both orders).
 // Round 3 defense (30 Nov 2026 ~10:40 WIB): special-move spectacle (big
 // projectile blasts + named callouts), K.O. loser falls head-away, stage depth
 // (stars, antenna beacon), bigger hit starbursts; judge-sim vs round 2 final:

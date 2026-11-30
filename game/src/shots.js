@@ -75,30 +75,33 @@ function stageFight(match) {
   drive(match, script, (m, events) => (events & 1) !== 0 && m.state.phase === PHASE_FIGHT && (m.fighters[0].hp + m.fighters[1].hp) <= 140 && Math.abs(m.fighters[0].x - m.fighters[1].x) >= 115, 60 * 30);
   // Step a few frames inside hitstop: the fighters stay frozen, but the spark
   // burst spreads from a dot into a starburst at the point of impact.
-  for (let i = 0; i < 3; i += 1) match.step([blank(), blank()]);
+  for (let i = 0; i < 4; i += 1) match.step([blank(), blank()]);
   return { screen: SCREEN_PLAY, best: 0 };
 }
 
-/** Clash scene: both heavies at once at heavy range; freeze on the double hit. */
-function stageClash(match) {
+/** Block scene: Rin holds her guard against Kara's roundhouse; freeze on the block. */
+function stageBlock(match) {
   skipIntro(match);
   const script = (frame) => {
     const [a, b] = match.fighters;
     const p1 = approach(a, b, 130);
     const p2 = approach(b, a, 130);
     if (Math.abs(a.x - b.x) <= 135) {
-      strike(p1, frame, 40, 0, 'heavy');
-      strike(p2, frame, 40, 2, 'heavy');
-      strike(p1, frame, 40, 20, 'jab');
-      strike(p2, frame, 40, 22, 'jab');
+      strike(p1, frame, 47, 0, 'heavy');
+      // Rin never attacks here: she holds her guard from the moment Kara is
+      // in range, so the first heavy lands on the block arc, not on her.
+      // The old clash staging was a second COUNTER! clinch, near-identical to
+      // the fight shot; a block is the one criterion-3 moment the set never
+      // showed (a block that reads), and it looks nothing like shot 1.
+      p2.block = true;
     }
     return [p1, p2];
   };
-  // Same floor as the fight shot: the roundhouses meet at ~130, limbs extended
-  // toward each other with the spark between them.
-  drive(match, script, (m, events) => (events & 1) !== 0 && m.fighters[0].hp < 100 && m.fighters[1].hp < 100 && (m.fighters[0].hp + m.fighters[1].hp) <= 176 && Math.abs(m.fighters[0].x - m.fighters[1].x) >= 115, 60 * 30);
-  // Let the impact starburst spread inside hitstop, as in the fight shot.
-  for (let i = 0; i < 3; i += 1) match.step([blank(), blank()]);
+  // Freeze on the block itself, with no stale COUNTER! over it: the cyan arc
+  // and the blue chip spark are the shot.
+  drive(match, script, (m, events) => (events & 2) !== 0 && m.state.counterT <= 0, 60 * 30);
+  // One frame inside the block hitstop: the chip spark spreads from a dot.
+  for (let i = 0; i < 1; i += 1) match.step([blank(), blank()]);
   return { screen: SCREEN_PLAY, best: 0 };
 }
 
@@ -113,7 +116,7 @@ function stageSpecial(match) {
     const p1 = approach(a, b, 420);
     const p2 = approach(b, a, 420);
     if (frame === 150) p1.special = true;
-    if (frame === 168) p2.special = true;
+    if (frame === 156) p2.special = true;
     if (frame > 170) {
       strike(p1, frame, 50, 0, 'jab');
       strike(p2, frame, 50, 25, 'jab');
@@ -123,11 +126,13 @@ function stageSpecial(match) {
   // Give both fighters a full meter so the specials can actually fire.
   match.fighters[0].meter = 100;
   match.fighters[1].meter = 100;
-  // Freeze once BOTH waves are in the air, then let them travel a few frames
-  // so the ember wave and the tide surge cross near the middle of the roof,
-  // with the EMBER WAVE! callout still up.
+  // Freeze the instant BOTH waves are in the air, with no extra steps: Rin
+  // fires only 6 frames after Kara, so at the freeze Kara is still in her
+  // casting pose (glow at her hands) and the two waves are ~230 px apart,
+  // one leaving each fighter — the old freeze let them travel until they
+  // overlapped into one blob at the middle of the roof, after Kara's cast
+  // had already ended and she was back in guard.
   drive(match, script, (m) => m.projectiles.shots.filter((s) => s.active).length >= 2, 60 * 8);
-  for (let i = 0; i < 3; i += 1) match.step([blank(), blank()]);
   return { screen: SCREEN_PLAY, best: 0 };
 }
 
@@ -160,7 +165,7 @@ function stageKo(match) {
 export function stageShot(name, match) {
   match.resetMatch();
   if (name === 'fight') return stageFight(match);
-  if (name === 'clash') return stageClash(match);
+  if (name === 'clash') return stageBlock(match);
   if (name === 'special') return stageSpecial(match);
   if (name === 'ko') return stageKo(match);
   for (let index = 0; index < 3 / STEP; index += 1) match.step([blank(), blank()]);

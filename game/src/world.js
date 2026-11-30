@@ -97,11 +97,11 @@ export function createMatch(random, defA, defB) {
   }
 
   function addSpark(x, y, color, big) {
-    const count = big ? 24 : 8;
+    const count = big ? 32 : 8;
     for (let i = 0; i < count; i += 1) {
       const angle = random() * Math.PI * 2;
-      const speed = (big ? 380 : 220) * (0.4 + random() * 0.8);
-      sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 60, life: 0.22 + random() * 0.22, max: 0.44, color, size: 2 + random() * (big ? 10 : 3) });
+      const speed = (big ? 460 : 220) * (0.4 + random() * 0.8);
+      sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 60, life: 0.22 + random() * 0.22, max: 0.44, color, size: 2 + random() * (big ? 13 : 3) });
     }
     if (sparks.length > 120) sparks.splice(0, sparks.length - 120);
   }
@@ -129,7 +129,8 @@ export function createMatch(random, defA, defB) {
     const counter = ['idle', 'walk', 'jab', 'heavy', 'upper', 'special'].includes(defender.state) && defender.stateT <= 6;
     if (blocking) {
       defender.takeBlock(PROJECTILE.chip, move.pushback, move.blockstun);
-      addSpark(hitX, hitY, '#7fe3ff', false);
+      // A blocked blow bursts cyan, not a pinprick: the block has to read.
+      addSpark(hitX, hitY, '#7fe3ff', true);
       state.hitstop = Math.max(state.hitstop, 2);
       state.shake = Math.max(state.shake, 3);
       return events | EVENT_BLOCK;
@@ -163,7 +164,7 @@ export function createMatch(random, defA, defB) {
       const hitY = shot.y;
       if (blocking) {
         target.takeBlock(PROJECTILE.chip, 90, 10);
-        addSpark(hitX, hitY, '#7fe3ff', false);
+        addSpark(hitX, hitY, '#7fe3ff', true);
         state.hitstop = Math.max(state.hitstop, 2);
         events |= EVENT_BLOCK;
       } else {

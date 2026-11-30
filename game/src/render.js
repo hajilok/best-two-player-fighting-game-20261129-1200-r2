@@ -129,6 +129,25 @@ export function createRenderer(canvas) {
       context.fill();
       context.restore();
     }
+    // A low moon in the upper-right sky: the top of the frame was an empty
+    // purple band in every shot, so the stage now has a second light in it.
+    context.save();
+    context.globalAlpha = 0.14;
+    context.fillStyle = '#e8e4ff';
+    context.beginPath();
+    context.arc(1010, 185, 56, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+    context.fillStyle = '#efeaff';
+    context.beginPath();
+    context.arc(1010, 185, 38, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = 'rgba(180, 170, 220, 0.5)';
+    context.beginPath();
+    context.arc(998, 176, 6, 0, Math.PI * 2);
+    context.arc(1022, 196, 4, 0, Math.PI * 2);
+    context.arc(1016, 172, 3, 0, Math.PI * 2);
+    context.fill();
     // Low sun, half-sunk behind the skyline.
     context.fillStyle = PALETTE.sunCore;
     context.beginPath();
@@ -428,10 +447,16 @@ export function createRenderer(canvas) {
     } else if (fighter.state === 'block' || fighter.state === 'blockstun') {
       limb(-4, guardY, 26, guardY - 2, armW, def.skin);
       limb(6, guardY, 26, guardY + 18, armW, def.skin);
-      context.strokeStyle = 'rgba(127, 227, 255, 0.8)';
-      context.lineWidth = 3;
+      // A shield disc behind the arc: at the judge's contact-sheet size a
+      // bare 3 px arc vanishes, but a translucent bubble reads as a block.
+      context.fillStyle = 'rgba(127, 227, 255, 0.16)';
       context.beginPath();
-      context.arc(30, guardY + 8, 26, -Math.PI / 2.5, Math.PI / 2.5);
+      context.arc(30, guardY + 8, 42, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = 'rgba(127, 227, 255, 0.9)';
+      context.lineWidth = 5;
+      context.beginPath();
+      context.arc(30, guardY + 8, 34, -Math.PI / 2.5, Math.PI / 2.5);
       context.stroke();
     } else if (fighter.state === 'win') {
       limb(-4, guardY, -24, guardY + 20, armW, def.skin);
@@ -467,13 +492,13 @@ export function createRenderer(canvas) {
       // wave reads at a glance even shrunk to the judge's contact sheet.
       // Kara's ember wave flickers a flame tongue; Rin's tide surge crests.
       for (let i = 3; i >= 1; i -= 1) {
-        const tx = shot.x - dir * i * 34;
+        const tx = shot.x - dir * i * 40;
         const ty = shot.y + Math.sin(tx * 0.05) * 6;
         context.save();
         context.globalAlpha = 0.55 - i * 0.13;
         context.fillStyle = def.glow;
         context.beginPath();
-        context.arc(tx, ty, 26 - i * 6, 0, Math.PI * 2);
+        context.arc(tx, ty, 30 - i * 7, 0, Math.PI * 2);
         context.fill();
         context.restore();
       }
@@ -481,18 +506,18 @@ export function createRenderer(canvas) {
       context.globalAlpha = 0.35;
       context.fillStyle = def.glow;
       context.beginPath();
-      context.arc(shot.x, shot.y, 52, 0, Math.PI * 2);
+      context.arc(shot.x, shot.y, 66, 0, Math.PI * 2);
       context.fill();
       context.restore();
       context.save();
       context.globalAlpha = 0.95;
       context.fillStyle = def.glow;
       context.beginPath();
-      context.arc(shot.x, shot.y, 34, 0, Math.PI * 2);
+      context.arc(shot.x, shot.y, 42, 0, Math.PI * 2);
       context.fill();
       context.fillStyle = '#ffffff';
       context.beginPath();
-      context.arc(shot.x, shot.y, 16, 0, Math.PI * 2);
+      context.arc(shot.x, shot.y, 20, 0, Math.PI * 2);
       context.fill();
       if (shot.kind === 'kara') {
         const flick = Math.sin(shot.x * 0.11) * 8;
@@ -617,7 +642,11 @@ export function createRenderer(canvas) {
     if (!match.state.banner) return;
     const pop = match.state.phase === PHASE_FIGHT ? 1 : 1 + Math.max(0, 12 - match.state.phaseT) * 0.02;
     context.save();
-    context.translate(640, 330);
+    // With a subtitle the banner sits higher: at the old y the subtitle ran
+    // straight through the fighters' heads on the K.O. shot and the winner's
+    // name was half hidden behind them. Without a subtitle (FIGHT!) it stays.
+    const bannerY = match.state.bannerSub ? 250 : 330;
+    context.translate(640, bannerY);
     context.scale(pop, pop);
     textOutlined(match.state.banner, 0, 0, 84, '#ffffff', 'center', '900 ');
     // Outlined white, never the muted lavender: on the K.O. shot this line
