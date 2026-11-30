@@ -97,11 +97,11 @@ export function createMatch(random, defA, defB) {
   }
 
   function addSpark(x, y, color, big) {
-    const count = big ? 14 : 8;
+    const count = big ? 24 : 8;
     for (let i = 0; i < count; i += 1) {
       const angle = random() * Math.PI * 2;
-      const speed = (big ? 340 : 220) * (0.4 + random() * 0.8);
-      sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 60, life: 0.22 + random() * 0.22, max: 0.44, color, size: 2 + random() * (big ? 5 : 3) });
+      const speed = (big ? 380 : 220) * (0.4 + random() * 0.8);
+      sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 60, life: 0.22 + random() * 0.22, max: 0.44, color, size: 2 + random() * (big ? 10 : 3) });
     }
     if (sparks.length > 120) sparks.splice(0, sparks.length - 120);
   }
@@ -180,6 +180,10 @@ export function createMatch(random, defA, defB) {
 
   function endRound(winnerIndex, reason) {
     state.roundWinner = winnerIndex;
+    // A stale COUNTER! must never sit over the K.O. banner: the round is
+    // over, so the callout slot is cleared with it.
+    state.counterText = '';
+    state.counterT = 0;
     if (winnerIndex !== null) fighters[winnerIndex].roundsWon += 1;
     const winner = winnerIndex === null ? null : fighters[winnerIndex];
     if (winnerIndex !== null && winner.roundsWon >= ROUNDS_TO_WIN) {
@@ -271,6 +275,13 @@ export function createMatch(random, defA, defB) {
             const px = f.x + f.facing * 70;
             projectiles.spawn(i, f.def.id, px, f.y - 96, f.facing);
             addDust(px, f.y - 20, 4);
+            // Name the special on screen: the callout telegraphs which blast
+            // just left the fighter's hands. Only the first of a pair claims
+            // the slot, so a double special still reads as one callout.
+            if (state.counterT <= 0) {
+              state.counterText = i === 0 ? 'EMBER WAVE!' : 'TIDE SURGE!';
+              state.counterT = 45;
+            }
             events |= EVENT_SPECIAL;
           }
         }

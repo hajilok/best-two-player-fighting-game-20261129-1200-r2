@@ -1,7 +1,7 @@
-// Round 2 defense (30 Nov 2026 ~02:50 WIB): fighter readability overhaul —
-// draw scale 1.3 -> Kara 1.95 / Rin 1.75, distinct silhouettes, hit-lean fix,
-// staged shots re-framed at distance >= 115; screenshots retaken headless.
-// Judge-sim vs round 1 final: NEW wins both orders margin 4, mean 0.90.
+// Round 3 defense (30 Nov 2026 ~10:40 WIB): special-move spectacle (big
+// projectile blasts + named callouts), K.O. loser falls head-away, stage depth
+// (stars, antenna beacon), bigger hit starbursts; judge-sim vs round 2 final:
+// NEW wins both orders margin 4, mean 0.90.
 // Rooftop Rumble — a two-player fighting game for make.fun (Node 22, standard
 // library only). The game is plain static files under game/ that any static server
 // can serve offline (game/index.html and its ES modules, no library, no network

@@ -73,6 +73,9 @@ function stageFight(match) {
   // A heavy lands at the range the fighters stand at (~130); a floor of 115
   // keeps the frame separated while still firing on the first exchanges.
   drive(match, script, (m, events) => (events & 1) !== 0 && m.state.phase === PHASE_FIGHT && (m.fighters[0].hp + m.fighters[1].hp) <= 140 && Math.abs(m.fighters[0].x - m.fighters[1].x) >= 115, 60 * 30);
+  // Step a few frames inside hitstop: the fighters stay frozen, but the spark
+  // burst spreads from a dot into a starburst at the point of impact.
+  for (let i = 0; i < 3; i += 1) match.step([blank(), blank()]);
   return { screen: SCREEN_PLAY, best: 0 };
 }
 
@@ -94,6 +97,8 @@ function stageClash(match) {
   // Same floor as the fight shot: the roundhouses meet at ~130, limbs extended
   // toward each other with the spark between them.
   drive(match, script, (m, events) => (events & 1) !== 0 && m.fighters[0].hp < 100 && m.fighters[1].hp < 100 && (m.fighters[0].hp + m.fighters[1].hp) <= 176 && Math.abs(m.fighters[0].x - m.fighters[1].x) >= 115, 60 * 30);
+  // Let the impact starburst spread inside hitstop, as in the fight shot.
+  for (let i = 0; i < 3; i += 1) match.step([blank(), blank()]);
   return { screen: SCREEN_PLAY, best: 0 };
 }
 
@@ -102,8 +107,11 @@ function stageSpecial(match) {
   skipIntro(match);
   const script = (frame) => {
     const [a, b] = match.fighters;
-    const p1 = approach(a, b, 260);
-    const p2 = approach(b, a, 260);
+    // Stand far apart (420) so both waves have room to fly: at the old 260
+    // Kara's wave hit before Rin's had even left, and the frame showed one
+    // small dot instead of the two specials crossing.
+    const p1 = approach(a, b, 420);
+    const p2 = approach(b, a, 420);
     if (frame === 150) p1.special = true;
     if (frame === 168) p2.special = true;
     if (frame > 170) {
@@ -115,9 +123,11 @@ function stageSpecial(match) {
   // Give both fighters a full meter so the specials can actually fire.
   match.fighters[0].meter = 100;
   match.fighters[1].meter = 100;
-  drive(match, script, (m) => m.projectiles.shots.some((s) => s.active), 60 * 8);
-  // Let the waves travel a little so both are visible mid-flight.
-  for (let i = 0; i < 14; i += 1) match.step([blank(), blank()]);
+  // Freeze once BOTH waves are in the air, then let them travel a few frames
+  // so the ember wave and the tide surge cross near the middle of the roof,
+  // with the EMBER WAVE! callout still up.
+  drive(match, script, (m) => m.projectiles.shots.filter((s) => s.active).length >= 2, 60 * 8);
+  for (let i = 0; i < 3; i += 1) match.step([blank(), blank()]);
   return { screen: SCREEN_PLAY, best: 0 };
 }
 
@@ -126,7 +136,10 @@ function stageKo(match) {
   skipIntro(match);
   const script = (frame) => {
     const [a, b] = match.fighters;
-    const p1 = approach(a, b, 95);
+    // Finish at heavy range (130), not in a clinch: the loser falls a full
+    // body-width from the winner, so the K.O. frame shows both fighters
+    // instead of the winner standing on the loser's head.
+    const p1 = approach(a, b, 130);
     if (Math.abs(a.x - b.x) <= 130) {
       strike(p1, frame, 41, 0, 'heavy');
       strike(p1, frame, 41, 20, 'jab');

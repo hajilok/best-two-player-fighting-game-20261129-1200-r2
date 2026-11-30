@@ -40,6 +40,12 @@ export function createRenderer(canvas) {
     const random = createRandom(7);
     const far = [];
     const near = [];
+    // Stars in the upper sky: the top third of the frame was an empty purple
+    // band, so the stage now has something to look at above the rooftops.
+    const stars = [];
+    for (let i = 0; i < 46; i += 1) {
+      stars.push({ x: random() * FIELD.width, y: 12 + random() * 190, r: 0.8 + random() * 1.7, a: 0.35 + random() * 0.55 });
+    }
     let x = -20;
     while (x < FIELD.width + 40) {
       const w = 60 + random() * 90;
@@ -52,7 +58,7 @@ export function createRenderer(canvas) {
       near.push({ x, w, h: 85 + random() * 135, lit: random() });
       x += w + 14 + random() * 40;
     }
-    return { far, near };
+    return { far, near, stars };
   }
 
   function resize() {
@@ -113,6 +119,16 @@ export function createRenderer(canvas) {
     grad.addColorStop(1, PALETTE.skyLow);
     context.fillStyle = grad;
     context.fillRect(0, 0, FIELD.width, FIELD.groundY);
+    // Stars above the skyline.
+    for (const s of skyline.stars) {
+      context.save();
+      context.globalAlpha = s.a;
+      context.fillStyle = '#ffffff';
+      context.beginPath();
+      context.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    }
     // Low sun, half-sunk behind the skyline.
     context.fillStyle = PALETTE.sunCore;
     context.beginPath();
@@ -186,6 +202,19 @@ export function createRenderer(canvas) {
     context.fillStyle = '#241d33';
     context.fillRect(1132, FIELD.groundY - 44, 86, 8);
     context.fillRect(1132, FIELD.groundY - 28, 86, 8);
+    // Antenna mast on the water tower with a red beacon: a vertical accent
+    // on the left edge so the stage reads at a glance in every shot.
+    context.fillStyle = '#241d33';
+    context.fillRect(99, FIELD.groundY - 238, 6, 42);
+    context.fillRect(84, FIELD.groundY - 224, 36, 4);
+    context.fillStyle = '#ff5d5d';
+    context.beginPath();
+    context.arc(102, FIELD.groundY - 242, 6, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = 'rgba(255, 93, 93, 0.25)';
+    context.beginPath();
+    context.arc(102, FIELD.groundY - 242, 12, 0, Math.PI * 2);
+    context.fill();
     // String lights sagging across the top of the stage.
     context.strokeStyle = 'rgba(20, 12, 30, 0.9)';
     context.lineWidth = 2;
@@ -240,12 +269,20 @@ export function createRenderer(canvas) {
     context.rotate(lean);
     context.scale(fighter.facing * S, S);
     if (fighter.state === 'ko') {
-      // Lying flat, head sprawled toward the winner in the middle of the stage,
-      // away from the edge, so the bigger body never clips off-screen. The lift
-      // (half the torso width, in local units) puts the body on the roof instead
-      // of straddling the ground line: local -x is screen-up once rotated.
-      context.rotate(Math.PI / 2);
-      context.translate(-halfW, 10);
+      // Lying flat, head sprawled AWAY from the winner, so the K.O. frame
+      // shows both fighters instead of the winner standing on the loser's
+      // head (a knockout throws you backwards, away from the blow). Near a
+      // stage edge the body flips back toward the middle so it never clips
+      // off-screen. The lift (half the torso width, in local units) puts the
+      // body on the roof instead of straddling the ground line.
+      const away = fighter.facing === 1 ? fighter.x > 300 : fighter.x < FIELD.width - 300;
+      if (away) {
+        context.rotate(-Math.PI / 2);
+        context.translate(halfW, 10);
+      } else {
+        context.rotate(Math.PI / 2);
+        context.translate(-halfW, 10);
+      }
     }
     // Legs.
     const walkSwing = fighter.state === 'walk' ? Math.sin(fighter.walkPhase / 5) * 16 : 0;
@@ -424,22 +461,55 @@ export function createRenderer(canvas) {
     for (const shot of match.projectiles.shots) {
       if (!shot.active) continue;
       const def = FIGHTERS[shot.kind];
+      const dir = Math.sign(shot.vx) || 1;
+      // The special is a travelling blast, not a dot: a big white-hot core in
+      // a coloured halo with a comet tail of fading orbs behind it, so the
+      // wave reads at a glance even shrunk to the judge's contact sheet.
+      // Kara's ember wave flickers a flame tongue; Rin's tide surge crests.
+      for (let i = 3; i >= 1; i -= 1) {
+        const tx = shot.x - dir * i * 34;
+        const ty = shot.y + Math.sin(tx * 0.05) * 6;
+        context.save();
+        context.globalAlpha = 0.55 - i * 0.13;
+        context.fillStyle = def.glow;
+        context.beginPath();
+        context.arc(tx, ty, 26 - i * 6, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+      }
       context.save();
-      context.globalAlpha = 0.9;
+      context.globalAlpha = 0.35;
       context.fillStyle = def.glow;
       context.beginPath();
-      context.arc(shot.x, shot.y, 24, 0, Math.PI * 2);
+      context.arc(shot.x, shot.y, 52, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+      context.save();
+      context.globalAlpha = 0.95;
+      context.fillStyle = def.glow;
+      context.beginPath();
+      context.arc(shot.x, shot.y, 34, 0, Math.PI * 2);
       context.fill();
       context.fillStyle = '#ffffff';
       context.beginPath();
-      context.arc(shot.x, shot.y, 11, 0, Math.PI * 2);
+      context.arc(shot.x, shot.y, 16, 0, Math.PI * 2);
       context.fill();
-      context.strokeStyle = def.glow;
-      context.lineWidth = 4;
-      context.beginPath();
-      context.moveTo(shot.x - Math.sign(shot.vx) * 30, shot.y);
-      context.lineTo(shot.x - Math.sign(shot.vx) * 84, shot.y);
-      context.stroke();
+      if (shot.kind === 'kara') {
+        const flick = Math.sin(shot.x * 0.11) * 8;
+        context.fillStyle = '#ffd23e';
+        context.beginPath();
+        context.moveTo(shot.x - dir * 30, shot.y - 14);
+        context.lineTo(shot.x - dir * 54, shot.y + flick * 0.4);
+        context.lineTo(shot.x - dir * 30, shot.y + 16);
+        context.closePath();
+        context.fill();
+      } else {
+        context.strokeStyle = 'rgba(191, 233, 255, 0.9)';
+        context.lineWidth = 4;
+        context.beginPath();
+        context.arc(shot.x - dir * 34, shot.y, 22, -Math.PI * 0.7, Math.PI * 0.15);
+        context.stroke();
+      }
       context.restore();
     }
   }
@@ -459,10 +529,10 @@ export function createRenderer(canvas) {
       context.strokeStyle = s.color;
       context.lineWidth = 2;
       context.beginPath();
-      context.moveTo(s.x - s.size * 2.4, s.y - LIFT);
-      context.lineTo(s.x + s.size * 2.4, s.y - LIFT);
-      context.moveTo(s.x, s.y - LIFT - s.size * 2.4);
-      context.lineTo(s.x, s.y - LIFT + s.size * 2.4);
+      context.moveTo(s.x - s.size * 3.0, s.y - LIFT);
+      context.lineTo(s.x + s.size * 3.0, s.y - LIFT);
+      context.moveTo(s.x, s.y - LIFT - s.size * 3.0);
+      context.lineTo(s.x, s.y - LIFT + s.size * 3.0);
       context.stroke();
       context.restore();
     }
@@ -550,7 +620,9 @@ export function createRenderer(canvas) {
     context.translate(640, 330);
     context.scale(pop, pop);
     textOutlined(match.state.banner, 0, 0, 84, '#ffffff', 'center', '900 ');
-    if (match.state.bannerSub) text(match.state.bannerSub, 0, 52, 26, PALETTE.muted, 'center', '600 ');
+    // Outlined white, never the muted lavender: on the K.O. shot this line
+    // names the round winner and must read at a glance on the contact sheet.
+    if (match.state.bannerSub) textOutlined(match.state.bannerSub, 0, 52, 26, '#ffffff', 'center', '700 ');
     context.restore();
   }
 

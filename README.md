@@ -8,6 +8,25 @@ A two-player fighting game on one keyboard, fought on a neon rooftop at dusk.
 Kara, the Ember Fist, trades fire against Rin, the Tide Blade, in best-of-three
 60-second rounds — first to two rounds takes the match.
 
+## Round 3 defense (30 Nov 2026, ship-candidate)
+
+Special-move spectacle + K.O. readability, mechanics untouched: projectiles
+redrawn as big travelling blasts (white-hot core, halo, comet tail — Kara's
+ember wave flickers a flame tongue, Rin's tide surge crests), specials now
+announce their name on screen ("EMBER WAVE!" / "TIDE SURGE!"), heavy-hit
+sparks boosted (24 particles, bigger starburst, spread inside hitstop so the
+cover hit lands), K.O. loser now falls head-away from the winner so both
+fighters read in the frame (edge-aware flip), stale COUNTER! cleared on round
+end, round-winner line redrawn outlined white, stage depth added (stars in the
+upper sky, antenna beacon on the water tower), special shot re-staged at
+distance 420 so both waves cross mid-screen, K.O. shot finished at heavy range
+130. All 4 screenshots retaken with headless Chromium (real renders,
+1280×720). Judge-sim vs round 2 final (contact sheets 768×480): NEW wins both
+orders at margin 4, mean 0.90 — passes the 0.85 defense gate (first build
+scored margin 3, 0.80; the starburst iteration lifted the cover itself).
+QA: node --check all 10 game/src files, zero console errors, main.ts twice
+byte-identical. Verdict: /tmp/fight-r3/judge-verdict.md.
+
 ## Round 2 defense (30 Nov 2026, ship-candidate)
 
 Fighter readability overhaul, mechanics untouched: draw scale 1.3 → Kara 1.95
